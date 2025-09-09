@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komisyon Hesaplayıcı</title>
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #f0f1f5;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+}
+.calculator {
+  background: #fff;
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+  padding: 20px;
+  margin: 20px;
+  width: 90%;
+  max-width: 450px;
+  box-sizing: border-box;
+}
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+  font-weight: 600;
+  color: #222;
+}
+label {
+  display:block;
+  margin-top:12px;
+  font-weight: 500;
+  color: #333;
+}
+input, select {
+  width: 100%;
+  padding: 12px;
+  margin-top:6px;
+  border-radius: 12px;
+  border:1px solid #ccc;
+  font-size: 16px;
+  outline:none;
+  transition: all 0.2s ease;
+  box-sizing: border-box;
+}
+input:focus, select:focus {
+  border-color: #007aff;
+  box-shadow: 0 0 0 2px rgba(0,122,255,0.2);
+}
+button {
+  margin-top: 25px;
+  padding: 14px;
+  width: 100%;
+  border:none;
+  border-radius: 14px;
+  background: linear-gradient(90deg,#007aff,#00c6ff);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+button:hover {
+  filter: brightness(1.05);
+}
+.results {
+  margin-top: 20px;
+  background: #f7faff;
+  padding: 15px;
+  border-radius: 14px;
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity 0.5s ease-in-out;
+}
+.warning {
+  color:#ff3b30;
+  font-weight:600;
+  margin-top: 10px;
+}
+@keyframes shake {
+  0% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+  100% { transform: translateX(0); }
+}
+.shake {
+  animation: shake 0.3s;
+}
+@keyframes slideFadeIn {
+  0% { opacity: 0; transform: translateY(-10px); }
+  60% { opacity: 1; transform: translateY(5px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.slide-fade-in {
+  animation: slideFadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+.progress-container {
+  margin-top: 15px;
+  background: #e0e0e0;
+  border-radius: 12px;
+  height: 20px;
+  width: 100%;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg,#007aff,#00c6ff);
+  border-radius: 12px;
+  transition: width 0.5s ease;
+  text-align: center;
+  color: #fff;
+  font-weight: 600;
+  line-height: 20px;
+}
+@media(max-width: 500px){
+  .calculator { padding: 15px; }
+  label { margin-top: 10px; }
+  button { padding: 14px; font-size: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <h1>Komisyon Hesaplayıcı</h1>
+
+  <label>Toplam Paket Fiyatı</label>
+  <input type="number" id="packagePrice">
+
+  <label>Para Birimi</label>
+  <select id="currency">
+    <option value="EUR" selected>EUR</option>
+    <option value="GBP">GBP</option>
+    <option value="USD">USD</option>
+    <option value="TRY">TL</option>
+  </select>
+
+  <label>Manuel Döviz Kuru</label>
+  <input type="number" id="manualRate" step="any">
+
+  <label>Oda Tipi (TL / gece)</label>
+  <select id="hotelType">
+    <option value="2000">Tek Kişilik — 2000 TL/gece</option>
+    <option value="3000">Çift Kişilik — 3000 TL/gece</option>
+  </select>
+
+  <label>Gece Sayısı</label>
+  <input type="number" id="nights" value="10">
+
+  <label>Ziyaret Sayısı (gidiş-dönüş transfer)</label>
+  <input type="number" id="visits" value="2">
+
+  <label>Kliniğe ↔ Otele Transferler</label>
+  <input type="number" id="clinicTransfers" value="7">
+
+  <label>1. Ziyarette Alınan Tutar</label>
+  <input type="number" id="firstVisit">
+
+  <label>2. Ziyarette Alınan Tutar</label>
+  <input type="number" id="secondVisit">
+
+  <label>3. Ziyarette Alınan Tutar</label>
+  <input type="number" id="thirdVisit">
+
+  <button id="calcBtn" onclick="calculateCommission()">Hesapla</button>
+
+  <div id="message" class="warning" style="display:none;"></div>
+  <div class="results" id="results" style="display:none;"></div>
+
+  <div class="progress-container" id="progressContainer" style="display:none;">
+    <div class="progress-bar" id="progressBar">0%</div>
+  </div>
+</div>
+
+<script>
+function getNumber(id) {
+  const val = document.getElementById(id).value;
+  return val === "" ? 0 : Number(val);
+}
+
+function calculateCommission() {
+  const btn = document.getElementById('calcBtn');
+  btn.classList.remove('shake');
+
+  const messageEl = document.getElementById('message');
+  const resultsDiv = document.getElementById('results');
+  const progressContainer = document.getElementById('progressContainer');
+  const progressBar = document.getElementById('progressBar');
+
+  messageEl.style.display='none';
+  resultsDiv.style.display='none';
+  resultsDiv.classList.remove('slide-fade-in');
+  progressContainer.style.display='none';
+
+  const packagePrice = getNumber('packagePrice');
+  const currency = document.getElementById('currency').value;
+  const manualRate = getNumber('manualRate');
+  const hotelRate = getNumber('hotelType');
+  const nights = getNumber('nights');
+  const visits = getNumber('visits');
+  const clinicTransfers = getNumber('clinicTransfers');
+  const firstVisit = getNumber('firstVisit');
+  const secondVisit = getNumber('secondVisit');
+  const thirdVisit = getNumber('thirdVisit');
+
+  if(!manualRate || manualRate<=0){
+    messageEl.innerText='⚠ Geçerli bir manuel döviz kuru girin!';
+    messageEl.style.display='block';
+    btn.classList.add('shake');
+    return;
+  }
+
+  if(firstVisit + secondVisit + thirdVisit > packagePrice){
+    messageEl.innerText='⚠ Ziyaret ödemeleri toplamı paket fiyatını geçemez!';
+    messageEl.style.display='block';
+    btn.classList.add('shake');
+    return;
+  }
+
+  const conversionRate = 1/manualRate;
+  const hotelCostTL = hotelRate * nights;
+  const transferCostTL = 1400*visits + 400*clinicTransfers;
+  const totalDeductibleTL = hotelCostTL + transferCostTL;
+  const totalDeductibleConverted = totalDeductibleTL * conversionRate;
+
+  const firstVisitNet = firstVisit - totalDeductibleConverted;
+  const firstVisitCommission = Math.max(0, firstVisitNet*0.05);
+  const secondVisitCommission = secondVisit*0.05;
+  const thirdVisitCommission = thirdVisit*0.05;
+  const totalCommission = firstVisitCommission + secondVisitCommission + thirdVisitCommission;
+
+  resultsDiv.innerHTML=`
+    <p><b>Otel Maliyeti:</b> ${hotelCostTL.toFixed(2)} TL → ${(hotelCostTL*conversionRate).toFixed(2)} ${currency}</p>
+    <p><b>Transfer Maliyeti:</b> ${transferCostTL.toFixed(2)} TL → ${(transferCostTL*conversionRate).toFixed(2)} ${currency}</p>
+    <p><b>Toplam Kesinti:</b> ${totalDeductibleTL.toFixed(2)} TL → ${totalDeductibleConverted.toFixed(2)} ${currency}</p>
+    <hr>
+    <p><b>1. Ziyaret Komisyonu:</b> ${firstVisitCommission.toFixed(2)} ${currency}</p>
+    <p><b>2. Ziyaret Komisyonu:</b> ${secondVisitCommission.toFixed(2)} ${currency}</p>
+    <p><b>3. Ziyaret Komisyonu:</b> ${thirdVisitCommission.toFixed(2)} ${currency}</p>
+    <p><b>Toplam Komisyon:</b> ${totalCommission.toFixed(2)} ${currency}</p>
+  `;
+  resultsDiv.style.display='block';
+  void resultsDiv.offsetWidth;
+  resultsDiv.classList.add('slide-fade-in');
+
+  const totalPaid = firstVisit + secondVisit + thirdVisit;
+  const progressPercent = Math.min(100, (totalPaid/packagePrice)*100);
+  progressBar.style.width = progressPercent + '%';
+  progressBar.innerText = Math.round(progressPercent) + '%';
+  progressContainer.style.display='block';
+}
+</script>
+</body>
+</html>
